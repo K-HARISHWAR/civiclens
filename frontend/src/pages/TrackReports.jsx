@@ -11,10 +11,15 @@ const TrackReports = () => {
   const [filter, setFilter] = useState('All');
   const [search, setSearch] = useState('');
   
-  const user = authService.getCurrentUser();
+  const [user, setUser] = useState(null);
 
   useEffect(() => {
-    fetchReports();
+    const fetchUserAndReports = async () => {
+      const currentUser = await authService.getCurrentUser();
+      setUser(currentUser);
+      fetchReports();
+    };
+    fetchUserAndReports();
   }, []);
 
   const fetchReports = async () => {
@@ -31,7 +36,7 @@ const TrackReports = () => {
   const handleUpvote = async (reportId) => {
     if (!user) return;
     try {
-      await reportService.upvoteReport(reportId, user.uid);
+      await reportService.verifyReport(reportId, user.id);
       // Optimistically update UI or re-fetch
       fetchReports();
     } catch (error) {
@@ -98,7 +103,7 @@ const TrackReports = () => {
               key={report.id} 
               report={report} 
               onUpvote={handleUpvote} 
-              currentUserId={user?.uid} 
+              currentUserId={user?.id}
             />
           ))}
         </div>

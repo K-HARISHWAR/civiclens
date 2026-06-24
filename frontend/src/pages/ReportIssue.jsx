@@ -120,22 +120,22 @@ const ReportIssue = () => {
     setError('');
 
     try {
-      const user = authService.getCurrentUser();
+      const user = await authService.getCurrentUser();
       const reportData = {
         ...formData,
-        userId: user?.uid || 'anonymous',
-        userName: user?.displayName || user?.email || 'Anonymous Citizen',
+        userId: user?.id || 'anonymous',
+        userName: user?.user_metadata?.name || user?.email || 'Anonymous Citizen',
         status: 'Reported',
         upvotes: 0,
         verifiedBy: []
       };
 
-      const reportId = await reportService.createReport(reportData, imageFile);
+      const report = await reportService.createReport(reportData, imageFile, user);
       setSuccess('Report submitted successfully!');
       
       // Navigate to details page after brief delay
       setTimeout(() => {
-        navigate(`/report/${reportId}`);
+        navigate(`/report/${report.id}`);
       }, 1500);
 
     } catch (err) {

@@ -11,9 +11,15 @@ import { formatDate } from '../utils/dateUtils';
 const AdminDashboard = () => {
   const [reports, setReports] = useState([]);
   const [loading, setLoading] = useState(true);
+  const [user, setUser] = useState(null);
 
   useEffect(() => {
-    fetchReports();
+    const init = async () => {
+      const currentUser = await authService.getCurrentUser();
+      setUser(currentUser);
+      fetchReports();
+    };
+    init();
   }, []);
 
   const fetchReports = async () => {
@@ -29,7 +35,7 @@ const AdminDashboard = () => {
 
   const handleStatusUpdate = async (id, newStatus) => {
     try {
-      await reportService.updateReportStatus(id, newStatus);
+      await reportService.updateReportStatus(id, newStatus, user?.id);
       fetchReports(); // Refresh data
     } catch (error) {
       console.error("Error updating status:", error);

@@ -14,12 +14,11 @@ CivicLens allows citizens to simply upload a photo of a civic issue. Using Googl
 - **Community Verification:** Citizens can "upvote" or verify other reports to escalate priority.
 - **Interactive Map:** A real-time Leaflet map displaying all reported issues with color-coded status and severity markers.
 - **Admin Dashboard:** A centralized control panel for municipal authorities to track, filter, and update the status of issues.
-- **Demo Mode:** Fully functional even without Firebase backend through an intelligent LocalStorage fallback and pre-seeded demo data.
 
 ## Tech Stack
-- **Frontend**: React (Vite), Tailwind CSS v4, React Router, React Leaflet, Axios, Firebase SDK.
+- **Frontend**: React (Vite), Tailwind CSS v4, React Router, React Leaflet, Axios, Supabase JS Client.
 - **Backend**: Node.js, Express, Multer, @google/genai, CORS, Dotenv.
-- **Database/Auth**: Firebase Authentication & Firestore (with localStorage fallback).
+- **Database/Auth**: Supabase Authentication, PostgreSQL, & Supabase Storage.
 
 ## Setup Instructions
 
@@ -27,8 +26,15 @@ CivicLens allows citizens to simply upload a photo of a civic issue. Using Googl
 - Node.js (v18+)
 - NPM
 - A Google Gemini API Key
+- A Supabase Project
 
 ### 1. Environment Configuration
+
+#### Supabase Setup
+1. Create a [Supabase project](https://supabase.com).
+2. Copy your Project URL and anon key from Project Settings > API.
+3. Open the Supabase SQL Editor and run the SQL provided in `supabase-setup.sql` to create tables and RLS policies.
+4. Create a new Storage bucket named `issue-images` and set it to Public. 
 
 #### Backend Setup
 1. Open `backend/.env.example` and rename it to `.env` (or create a `.env` file).
@@ -41,14 +47,10 @@ CivicLens allows citizens to simply upload a photo of a civic issue. Using Googl
 
 #### Frontend Setup
 1. Open `frontend/.env.example` and rename it to `.env` (or create a `.env` file).
-2. (Optional) Add your Firebase configuration keys if you want real database/auth. If left blank, the app will automatically use its internal Demo Mode.
+2. Add your Supabase configuration keys:
    ```env
-   VITE_FIREBASE_API_KEY=
-   VITE_FIREBASE_AUTH_DOMAIN=
-   VITE_FIREBASE_PROJECT_ID=
-   VITE_FIREBASE_STORAGE_BUCKET=
-   VITE_FIREBASE_MESSAGING_SENDER_ID=
-   VITE_FIREBASE_APP_ID=
+   VITE_SUPABASE_URL=your_supabase_url_here
+   VITE_SUPABASE_ANON_KEY=your_supabase_anon_key_here
    VITE_BACKEND_URL=http://localhost:5000
    ```
 
@@ -72,14 +74,13 @@ npm run dev
 
 ### 3. Demo Flow
 1. Open `http://localhost:5173` in your browser.
-2. Click **Continue as Demo Citizen** on the login page.
-3. You will see a dashboard with pre-seeded demo data (if Firebase is not configured).
-4. Click **Report New Issue**, upload a photo of a pothole or garbage, and click **Analyze with AI**. Watch as Gemini fills in the form!
-5. Submit the report.
-6. Logout, and click **Continue as Demo Admin** to view the report on the Admin Dashboard and change its status to "In Progress".
+2. Click **Sign up** to create a Citizen account.
+3. Login and click **Report New Issue**, upload a photo of a pothole or garbage, and click **Analyze with AI**. Watch as Gemini fills in the form!
+4. Submit the report.
+5. Register another account as an Admin, login, and navigate to the Admin Dashboard to track and update the status of the reported issue.
 
 ## Future Enhancements
 - Mobile App using React Native.
-- Push notifications via Firebase Cloud Messaging for status updates.
+- Push notifications for status updates.
 - Automated email dispatch to respective municipal departments based on AI categorization.
 - Advanced clustering on the MapView for thousands of reports.

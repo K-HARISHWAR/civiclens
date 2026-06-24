@@ -17,7 +17,11 @@ const Register = () => {
     setError('');
     setLoading(true);
     try {
-      await authService.register(name, email, password, role);
+      const result = await authService.registerUser(name, email, password, role);
+      if (!result.success) {
+        setError(result.error || 'Failed to register. Please try again.');
+        return;
+      }
       navigate(role === 'admin' ? '/admin' : '/dashboard');
     } catch (err) {
       setError(err.message || 'Failed to register. Please try again.');

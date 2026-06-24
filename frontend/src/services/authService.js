@@ -1,106 +1,121 @@
-import { auth } from './firebase';
-import { 
-  createUserWithEmailAndPassword, 
-  signInWithEmailAndPassword, 
-  signOut, 
-  onAuthStateChanged 
-} from 'firebase/auth';
+import { supabase } from './supabase';
 
-const DEMO_CITIZEN = {
-  uid: 'demo-citizen-123',
-  email: 'citizen@demo.com',
-  displayName: 'Demo Citizen',
-  role: 'citizen'
-};
-
-const DEMO_ADMIN = {
-  uid: 'demo-admin-456',
-  email: 'admin@demo.com',
-  displayName: 'Demo Admin',
-  role: 'admin'
-};
-
-class AuthService {
-  constructor() {
-    this.useDemoMode = !auth;
-  }
-
-  async login(email, password) {
-    if (this.useDemoMode) {
-      if (email === DEMO_ADMIN.email) return this.setDemoUser(DEMO_ADMIN);
-      return this.setDemoUser(DEMO_CITIZEN);
-    }
-    const userCredential = await signInWithEmailAndPassword(auth, email, password);
-    // For MVP, we assume role based on email domain or just default to citizen
-    const role = email.includes('admin') ? 'admin' : 'citizen';
-    localStorage.setItem('userRole', role);
-    return userCredential.user;
-  }
-
-  async register(name, email, password, role = 'citizen') {
-    if (this.useDemoMode) {
-      const newUser = { uid: Date.now().toString(), email, displayName: name, role };
-      return this.setDemoUser(newUser);
-    }
-    const userCredential = await createUserWithEmailAndPassword(auth, email, password);
-    localStorage.setItem('userRole', role);
-    return userCredential.user;
-  }
-
-  async logout() {
-    if (this.useDemoMode || localStorage.getItem('demoUser')) {
-      localStorage.removeItem('demoUser');
-      localStorage.removeItem('userRole');
-      window.dispatchEvent(new Event('authStateChanged'));
-      return;
-    }
-    localStorage.removeItem('userRole');
-    return signOut(auth);
-  }
-
-  demoLoginCitizen() {
-    return this.setDemoUser(DEMO_CITIZEN);
-  }
-
-  demoLoginAdmin() {
-    return this.setDemoUser(DEMO_ADMIN);
-  }
-
-  setDemoUser(user) {
-    localStorage.setItem('demoUser', JSON.stringify(user));
-    localStorage.setItem('userRole', user.role);
-    window.dispatchEvent(new Event('authStateChanged'));
-    return user;
-  }
-
-  getCurrentUser() {
-    const demoUser = localStorage.getItem('demoUser');
-    if (demoUser) return JSON.parse(demoUser);
-    return auth?.currentUser;
-  }
-
-  getUserRole() {
-    return localStorage.getItem('userRole') || 'citizen';
-  }
-
-  onAuthStateChanged(callback) {
-    if (this.useDemoMode) {
-      const checkAuth = () => callback(this.getCurrentUser());
-      window.addEventListener('authStateChanged', checkAuth);
-      checkAuth();
-      return () => window.removeEventListener('authStateChanged', checkAuth);
-    }
+export const registerUser = async (name, email, password, role = 'citizen') => {
+  try {
+    const { data, error } = await supabase.auth.signUp({ email, password });
+    if (error) throw error;
     
-    // Listen to real auth, but also handle demo override
-    return onAuthStateChanged(auth, (user) => {
-      const demoUser = localStorage.getItem('demoUser');
-      if (demoUser) {
-        callback(JSON.parse(demoUser));
+    const user = data.user;
+    if (!user) {
+      return { success: false, error: 'Registration failed. Please check your details.' };
+    }
+
+    // If session is null, email confirmation might be required
+    if (!data.session) {
+      console.log('User signed up, but email confirmation is required.');
+    }
+
+    // Insert into profiles table
+    const { data: profileData, error: profileError } = await supabase
+      .from('profiles')
+      .insert([
+        {
+          id: user.id,
+          name,
+          email,
+          role
+        }
+      ])
+      .select()
+      .single();
+
+    if (profileError) {
+      console.error('Profile creation error:', profileError);
+      return { success: false, error: profileError.message };
+    }
+
+    return { success: true, user, profile: profileData };
+  } catch (error) {
+    return { success: false, error: error.message };
+  }
+};
+
+export const loginUser = async (email, password) => {
+  try {
+    const { data, error } = await supabase.auth.signInWithPassword({ email, password });
+    if (error) throw error;
+
+    const user = data.user;
+    
+    // Fetch profile
+    const { data: profile, error: profileError } = await supabase
+      .from('profiles')
+      .select('*')
+      .eq('id', user.id)
+      .single();
+
+    if (profileError) {
+      console.error('Profile fetch error:', profileError);
+    }
+
+    return { success: true, user, profile };
+  } catch (error) {
+    return { success: false, error: error.message };
+  }
+};
+
+export const logoutUser = async () => {
+  try {
+    const { error } = await supabase.auth.signOut();
+    if (error) throw error;
+    return { success: true };
+  } catch (error) {
+    return { success: false, error: error.message };
+  }
+};
+
+export const getCurrentUser = async () => {
+  const { data: { user } } = await supabase.auth.getUser();
+  return user;
+};
+
+export const getCurrentProfile = async () => {
+  const user = await getCurrentUser();
+  if (!user) return null;
+
+  const { data: profile, error } = await supabase
+    .from('profiles')
+    .select('*')
+    .eq('id', user.id)
+    .single();
+
+  if (error) {
+    console.error('Error fetching profile:', error);
+    return null;
+  }
+  return profile;
+};
+
+// For backward compatibility and demo
+export const authService = {
+  registerUser,
+  loginUser,
+  logoutUser,
+  getCurrentUser,
+  getCurrentProfile,
+  onAuthStateChanged: (callback) => {
+    const { data: { subscription } } = supabase.auth.onAuthStateChange(async (event, session) => {
+      if (session?.user) {
+        const { data: profile } = await supabase
+          .from('profiles')
+          .select('*')
+          .eq('id', session.user.id)
+          .single();
+        callback(session.user, profile);
       } else {
-        callback(user);
+        callback(null, null);
       }
     });
+    return () => subscription.unsubscribe();
   }
-}
-
-export const authService = new AuthService();
+};

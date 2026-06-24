@@ -18,11 +18,13 @@ import Sidebar from './components/Sidebar';
 
 function App() {
   const [user, setUser] = useState(null);
+  const [profile, setProfile] = useState(null);
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
-    const unsubscribe = authService.onAuthStateChanged((user) => {
+    const unsubscribe = authService.onAuthStateChanged((user, userProfile) => {
       setUser(user);
+      setProfile(userProfile);
       setLoading(false);
     });
     return () => {
@@ -34,7 +36,7 @@ function App() {
     return <div className="h-screen flex items-center justify-center">Loading...</div>;
   }
 
-  const role = authService.getUserRole();
+  const role = profile?.role || 'citizen';
   const isAdmin = role === 'admin';
 
   return (

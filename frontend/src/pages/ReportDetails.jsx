@@ -16,12 +16,21 @@ const ReportDetails = () => {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
   
-  const user = authService.getCurrentUser();
-  const role = authService.getUserRole();
+  const [user, setUser] = useState(null);
+  const [role, setRole] = useState('citizen');
   const isAdmin = role === 'admin';
 
   useEffect(() => {
-    fetchReport();
+    const init = async () => {
+      const currentUser = await authService.getCurrentUser();
+      if (currentUser) {
+        setUser(currentUser);
+        const profile = await authService.getCurrentProfile();
+        setRole(profile?.role || 'citizen');
+      }
+      fetchReport();
+    };
+    init();
   }, [id]);
 
   const fetchReport = async () => {
@@ -42,7 +51,7 @@ const ReportDetails = () => {
 
   const handleStatusUpdate = async (newStatus) => {
     try {
-      await reportService.updateReportStatus(id, newStatus);
+      await reportService.updateReportStatus(id, newStatus, user?.id);
       fetchReport();
     } catch (error) {
       console.error("Error updating status:", error);
@@ -53,7 +62,7 @@ const ReportDetails = () => {
   const handleUpvote = async () => {
     if (!user) return;
     try {
-      await reportService.upvoteReport(id, user.uid);
+      await reportService.verifyReport(id, user.id);
       fetchReport();
     } catch (error) {
       console.error("Error upvoting:", error);
@@ -72,8 +81,8 @@ const ReportDetails = () => {
     </div>
   );
 
-  const hasUpvoted = report.verifiedBy?.includes(user?.uid);
-  const isOwner = report.userId === user?.uid;
+  const hasUpvoted = report.verifiedBy?.includes(user?.id);
+  const isOwner = report.userId === user?.id;
 
   return (
     <div className="max-w-5xl mx-auto pb-10">

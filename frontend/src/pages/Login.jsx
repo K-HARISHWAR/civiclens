@@ -15,11 +15,15 @@ const Login = () => {
     setError('');
     setLoading(true);
     try {
-      await authService.login(email, password);
-      const role = authService.getUserRole();
+      const result = await authService.loginUser(email, password);
+      if (!result.success) {
+        setError(result.error || 'Failed to login. Please check your credentials.');
+        return;
+      }
+      const role = result.profile?.role || 'citizen';
       navigate(role === 'admin' ? '/admin' : '/dashboard');
     } catch (err) {
-      setError(err.message || 'Failed to login. Please check your credentials.');
+      setError(err.message || 'Failed to login.');
     } finally {
       setLoading(false);
     }

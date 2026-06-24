@@ -9,13 +9,15 @@ import LoadingSpinner from '../components/LoadingSpinner';
 const CitizenDashboard = () => {
   const [reports, setReports] = useState([]);
   const [loading, setLoading] = useState(true);
-  const user = authService.getCurrentUser();
+  const [user, setUser] = useState(null);
 
   useEffect(() => {
-    const fetchReports = async () => {
+    const fetchUserAndReports = async () => {
       try {
-        if (user?.uid) {
-          const userReports = await reportService.getReportsByUser(user.uid);
+        const currentUser = await authService.getCurrentUser();
+        setUser(currentUser);
+        if (currentUser?.id) {
+          const userReports = await reportService.getReportsByUser(currentUser.id);
           setReports(userReports);
         }
       } catch (error) {
@@ -24,8 +26,8 @@ const CitizenDashboard = () => {
         setLoading(false);
       }
     };
-    fetchReports();
-  }, [user]);
+    fetchUserAndReports();
+  }, []);
 
   if (loading) return <LoadingSpinner />;
 
@@ -38,7 +40,7 @@ const CitizenDashboard = () => {
     <div className="max-w-7xl mx-auto">
       <div className="flex flex-col md:flex-row justify-between items-start md:items-center mb-8 gap-4">
         <div>
-          <h1 className="text-2xl font-bold text-gray-900">Hello, {user?.displayName || 'Citizen'}!</h1>
+          <h1 className="text-2xl font-bold text-gray-900">Hello, {user?.user_metadata?.name || user?.email || 'Citizen'}!</h1>
           <p className="text-gray-500">Welcome to your CivicLens dashboard.</p>
         </div>
         

@@ -8,7 +8,7 @@ const Navbar = ({ user, isAdmin }) => {
   const location = useLocation();
 
   const handleLogout = async () => {
-    await authService.logout();
+    await authService.logoutUser();
     navigate('/login');
   };
 
