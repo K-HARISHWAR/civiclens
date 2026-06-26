@@ -36,6 +36,34 @@ CivicLens allows citizens to simply upload a photo of a civic issue. Using Googl
 3. Open the Supabase SQL Editor and run the SQL provided in `supabase-setup.sql` to create tables and RLS policies.
 4. Create a new Storage bucket named `issue-images` and set it to Public. 
 
+#### Demo Users Setup
+Manually create two users in Supabase Authentication → Users:
+
+**Citizen:**
+- Email: citizen.civiclens@gmail.com
+- Password: Citizen@123
+- Auto Confirm User: ON
+
+**Admin:**
+- Email: admin.civiclens@gmail.com
+- Password: Admin@123
+- Auto Confirm User: ON
+
+Then run `fix-demo-users.sql` in the Supabase SQL Editor to assign the correct roles. If roles are ever swapped, run `fix-demo-users.sql`, then logout, clear localStorage/sessionStorage, refresh, and login again.
+
+If profile rows are missing entirely, use this SQL template in the SQL Editor:
+```sql
+insert into profiles (id, name, email, role, points)
+values
+('PASTE_CITIZEN_USER_ID_HERE', 'Demo Citizen', 'citizen.civiclens@gmail.com', 'citizen', 0),
+('PASTE_ADMIN_USER_ID_HERE', 'Demo Admin', 'admin.civiclens@gmail.com', 'admin', 0)
+on conflict (id) do update set
+name = excluded.name,
+email = excluded.email,
+role = excluded.role,
+points = excluded.points;
+```
+
 #### Backend Setup
 1. Open `backend/.env.example` and rename it to `.env` (or create a `.env` file).
 2. Add your Gemini API Key:

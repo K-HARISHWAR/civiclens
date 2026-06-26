@@ -96,7 +96,7 @@ export const getCurrentProfile = async () => {
   return profile;
 };
 
-// For backward compatibility and demo
+// For backward compatibility
 export const authService = {
   registerUser,
   loginUser,

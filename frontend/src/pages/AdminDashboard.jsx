@@ -7,6 +7,7 @@ import StatusBadge from '../components/StatusBadge';
 import SeverityBadge from '../components/SeverityBadge';
 import LoadingSpinner from '../components/LoadingSpinner';
 import { formatDate } from '../utils/dateUtils';
+import { getCurrentUser } from "../services/authService";
 
 const AdminDashboard = () => {
   const [reports, setReports] = useState([]);
@@ -15,7 +16,7 @@ const AdminDashboard = () => {
 
   useEffect(() => {
     const init = async () => {
-      const currentUser = await authService.getCurrentUser();
+      const currentUser = await getCurrentUser();
       setUser(currentUser);
       fetchReports();
     };

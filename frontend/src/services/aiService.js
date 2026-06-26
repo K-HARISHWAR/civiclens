@@ -15,6 +15,14 @@ export const analyzeImageWithAI = async (imageFile) => {
 
     return response.data;
   } catch (error) {
+    if (error.response?.status === 503 && error.response?.data?.fallback) {
+      console.warn('AI Service is busy, using fallback data');
+      return {
+        ...error.response.data.fallback,
+        isFallback: true,
+        message: error.response.data.message
+      };
+    }
     console.error('Error analyzing image with AI:', error);
     throw error;
   }

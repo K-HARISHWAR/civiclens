@@ -29,16 +29,6 @@ const Login = () => {
     }
   };
 
-  const handleDemoCitizen = () => {
-    authService.demoLoginCitizen();
-    navigate('/dashboard');
-  };
-
-  const handleDemoAdmin = () => {
-    authService.demoLoginAdmin();
-    navigate('/admin');
-  };
-
   return (
     <div className="min-h-[80vh] flex items-center justify-center">
       <div className="bg-white p-8 rounded-2xl shadow-xl w-full max-w-md border border-gray-100">
@@ -100,21 +90,19 @@ const Login = () => {
 
         <div className="mt-8 pt-6 border-t border-gray-200">
           <p className="text-center text-sm font-medium text-gray-500 mb-4 uppercase tracking-wider">
-            Hackathon Demo Login
+            Default credentials for testing
           </p>
-          <div className="flex flex-col space-y-3">
-            <button
-              onClick={handleDemoCitizen}
-              className="w-full bg-gray-100 text-gray-800 font-medium py-2 rounded-lg hover:bg-gray-200 transition-colors border border-gray-300"
-            >
-              Continue as Demo Citizen
-            </button>
-            <button
-              onClick={handleDemoAdmin}
-              className="w-full bg-gray-800 text-white font-medium py-2 rounded-lg hover:bg-gray-900 transition-colors"
-            >
-              Continue as Demo Admin
-            </button>
+          <div className="flex flex-col space-y-4 text-sm text-gray-600 bg-gray-50 p-4 rounded-lg border border-gray-100">
+            <div>
+              <p className="font-bold text-gray-800">Default Citizen:</p>
+              <p>Email: citizen.civiclens@gmail.com</p>
+              <p>Password: Citizen@123</p>
+            </div>
+            <div>
+              <p className="font-bold text-gray-800">Default Admin:</p>
+              <p>Email: admin.civiclens@gmail.com</p>
+              <p>Password: Admin@123</p>
+            </div>
           </div>
         </div>
       </div>

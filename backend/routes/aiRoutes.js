@@ -19,7 +19,11 @@ router.post('/analyze-issue', upload.single('image'), async (req, res) => {
     }
 
     const ai = new GoogleGenAI({ apiKey: process.env.GEMINI_API_KEY });
-    const model = process.env.GEMINI_MODEL || 'gemini-3.5-flash';
+    const primaryModel = process.env.GEMINI_MODEL || 'gemini-3.5-flash';
+    const fallbackModelsEnv = process.env.GEMINI_FALLBACK_MODELS;
+    const fallbackModels = fallbackModelsEnv ? fallbackModelsEnv.split(',').map(m => m.trim()) : [];
+    
+    const modelsToTry = [primaryModel, ...fallbackModels];
 
     const prompt = `You are CivicLens AI, an assistant for detecting public civic infrastructure issues from images.
 
@@ -58,29 +62,77 @@ Rules:
 * recommendedDepartment should be one of: Road Maintenance, Waste Management, Water Department, Electricity Department, Drainage Department, Public Works Department, General Civic Department.
 * citizenSafetyTip should be short and practical.`;
 
-    // Convert multer file buffer to base64
     const base64Image = req.file.buffer.toString('base64');
     const mimeType = req.file.mimetype;
+    
+    let successfulResponse = null;
+    const delay = (ms) => new Promise(resolve => setTimeout(resolve, ms));
 
-    const response = await ai.models.generateContent({
-      model: model,
-      contents: [
-        {
-          role: 'user',
-          parts: [
-            { text: prompt },
-            {
-              inlineData: {
-                data: base64Image,
-                mimeType: mimeType
+    for (const model of modelsToTry) {
+      let retries = 1;
+      let modelSuccess = false;
+
+      while (retries >= 0 && !modelSuccess) {
+        try {
+          const response = await ai.models.generateContent({
+            model: model,
+            contents: [
+              {
+                role: 'user',
+                parts: [
+                  { text: prompt },
+                  {
+                    inlineData: {
+                      data: base64Image,
+                      mimeType: mimeType
+                    }
+                  }
+                ]
               }
+            ]
+          });
+          
+          successfulResponse = response.text;
+          modelSuccess = true;
+          break; // success
+        } catch (error) {
+          if (error.status === 503) {
+            if (retries > 0) {
+              console.log(`Gemini model ${model} busy (503), retrying...`);
+              await delay(1000); // brief wait
+              retries--;
+            } else {
+              console.log(`Gemini model ${model} busy (503), moving to next fallback...`);
+              break; // exit while loop, move to next model
             }
-          ]
+          } else {
+            console.error(`Gemini model ${model} failed with error (status: ${error.status || 'unknown'}).`);
+            break; 
+          }
         }
-      ]
-    });
+      }
 
-    let rawText = response.text;
+      if (modelSuccess) {
+        break;
+      }
+    }
+
+    if (!successfulResponse) {
+      console.log('AI analysis failed after all models.');
+      return res.status(503).json({
+        success: false,
+        message: "AI service is temporarily busy. Please try again later or fill the report manually.",
+        fallback: {
+          category: "Other",
+          severity: "Medium",
+          description: "AI analysis is temporarily unavailable. Please enter the issue details manually.",
+          recommendedDepartment: "General Civic Department",
+          citizenSafetyTip: "Please stay cautious near the reported area."
+        }
+      });
+    }
+
+    let rawText = successfulResponse;
     
     // Clean up markdown fences if present
     if (rawText.startsWith('```json')) {
@@ -91,21 +143,25 @@ Rules:
 
     try {
       const parsedJson = JSON.parse(rawText.trim());
-      res.json(parsedJson);
+      res.json({
+        success: true,
+        ...parsedJson
+      });
     } catch (parseError) {
       console.error('Failed to parse Gemini response:', rawText);
-      // Safe fallback
       res.json({
+        success: true,
+        aiParsed: false,
         category: 'Other',
         severity: 'Medium',
-        description: 'Unable to parse AI response. Please provide manual details.',
+        description: 'AI response could not be parsed. Please edit the details manually.',
         recommendedDepartment: 'General Civic Department',
-        citizenSafetyTip: 'Please stay safe and report to local authorities.'
+        citizenSafetyTip: 'Please stay cautious near the reported area.'
       });
     }
 
   } catch (error) {
-    console.error('Error analyzing image:', error);
+    console.error('Error analyzing image:', error.message || error);
     res.status(500).json({ error: 'Failed to analyze image' });
   }
 });

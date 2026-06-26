@@ -55,6 +55,13 @@ const ReportIssue = () => {
 
     try {
       const aiResult = await analyzeImageWithAI(imageFile);
+      
+      if (aiResult.isFallback) {
+        setError(aiResult.message || 'AI is temporarily busy. You can fill the details manually or try again.');
+      } else if (aiResult.aiParsed === false) {
+        setError('AI response could not be parsed. Please edit the details manually.');
+      }
+
       setFormData(prev => ({
         ...prev,
         category: aiResult.category || CATEGORIES[CATEGORIES.length - 1], // default to Other
